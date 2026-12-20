@@ -12,6 +12,7 @@ const OPEN_URL = 'https://open.spotify.com';
 const PREMIUM_MSG = 'Spotify Premium lets you play any track, podcast episode or audiobook, ad-free and with better audio quality. Go to spotify.com/premium to try it for free.';
 const $ = s => document.querySelector(s);
 const CLIENT_ID = (window.CLIENT_ID || '').trim();
+const CFG = window.PLAYLISTS || {};
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
@@ -334,13 +335,13 @@ async function playSaved(uri) {
 }
 
 async function playDiscovery() {
-  let uri = specials.dw?.uri || ls.get(linkKey('dw'));
+  let uri = specials.dw?.uri || ls.get(linkKey('dw')) || CFG.dw;
   if (!uri) { uri = askLink('Discover Weekly'); if (!uri) return; ls.set(linkKey('dw'), uri); }
   await playSaved(uri);
 }
 
 async function playNewReleases() {
-  let uri = specials.rr?.uri || ls.get(linkKey('rr'));
+  let uri = specials.rr?.uri || ls.get(linkKey('rr')) || CFG.rr;
   if (!uri && !ls.get(linkKey('rr_skip'))) {
     uri = askLink('Release Radar (Cancel to see general new releases instead)');
     if (uri) ls.set(linkKey('rr'), uri); else ls.set(linkKey('rr_skip'), '1');
@@ -426,7 +427,7 @@ function setTab(name) {
 }
 
 /* ---------- diagnostics ---------- */
-const BUILD = '20261220-0848';
+const BUILD = '20261220-0855';
 async function raw(path) {
   try {
     const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + await getToken() } });
@@ -524,6 +525,7 @@ async function boot() {
   $('#diagClose').onclick = () => $('#diag').classList.add('hidden');
   $('#diagCopy').onclick = () => navigator.clipboard?.writeText($('#diagOut').textContent).then(() => toast('Copied'), () => toast('Select the text to copy'));
   $('#logout').onclick = () => { closeMenu(); if (confirm('Log out?')) logout(); };
+  $('#backBtn').onclick = () => setTab('now');
   $('#plBtn').onclick = () => setTab(tab === 'now' ? 'playlists' : 'now');
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); refreshState(); } });
 

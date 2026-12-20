@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Car player">
-<link rel="stylesheet" href="style.css?v=20261220-0848">
+<link rel="stylesheet" href="style.css?v=20261220-0855">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -99,7 +99,10 @@
     </div>
   </section>
 
-  <section id="v-playlists" class="view hidden"><div id="playlistGrid" class="grid"></div></section>
+  <section id="v-playlists" class="view hidden">
+    <div class="backbar"><button id="backBtn" class="pill" aria-label="Back to Now playing"><svg class="ic"><use href="#i-back"/></svg><span>Now playing</span></button></div>
+    <div id="playlistGrid" class="grid"></div>
+  </section>
 
   <div id="diag" class="diag hidden">
     <pre id="diagOut">Running checks…</pre>
@@ -111,7 +114,7 @@
   <button id="plBtn" class="fab" aria-label="Playlists"><svg class="ic"><use id="plUse" href="#i-list"/></svg></button>
 </div>
 
-<script src="config.js?v=20261220-0848"></script>
-<script src="app.js?v=20261220-0848"></script>
+<script src="config.js?v=20261220-0855"></script>
+<script src="app.js?v=20261220-0855"></script>
 </body>
 </html>
