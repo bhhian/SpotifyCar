@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Car player</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Setup / login -->
+<main id="login" class="screen hidden">
+  <h1>Car player</h1>
+  <p class="sub">Big-button Spotify for the road</p>
+  <div id="setup">
+    <label for="cid">Spotify client ID</label>
+    <input id="cid" placeholder="Paste client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="hint">Redirect URI to register in your Spotify dashboard:<br><code id="redir"></code></p>
+  </div>
+  <button id="loginBtn" class="big green">Log in with Spotify</button>
+  <p id="loginErr" class="err"></p>
+</main>
+
+<!-- App -->
+<div id="app" class="hidden">
+  <section id="v-now" class="view">
+    <div class="now">
+      <img id="art" alt="">
+      <div class="panel">
+        <div class="meta">
+          <div id="title" class="title">Nothing playing</div>
+          <div id="artist" class="artist">Pick something from Playlists</div>
+        </div>
+        <div class="bar"><div id="fill"></div></div>
+        <div class="controls">
+          <button id="prev" class="ctl" aria-label="Previous">⏮</button>
+          <button id="play" class="ctl main" aria-label="Play or pause">▶</button>
+          <button id="next" class="ctl" aria-label="Next">⏭</button>
+        </div>
+        <div class="controls small">
+          <button id="volDown" class="ctl sm" aria-label="Volume down">🔉 −</button>
+          <button id="shuffle" class="ctl sm" aria-label="Shuffle">🔀 Shuffle</button>
+          <button id="volUp" class="ctl sm" aria-label="Volume up">🔊 +</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-playlists" class="view hidden"><div id="playlistGrid" class="grid"></div></section>
+  <section id="v-liked" class="view hidden"><div id="likedList" class="list"></div></section>
+  <section id="v-recent" class="view hidden"><div id="recentList" class="list"></div></section>
+
+  <div id="toast" class="toast"></div>
+
+  <nav class="tabs">
+    <button data-tab="now" class="active"><span>🎵</span>Now playing</button>
+    <button data-tab="playlists"><span>📚</span>Playlists</button>
+    <button data-tab="liked"><span>💚</span>Liked</button>
+    <button data-tab="recent"><span>🕘</span>Recent</button>
+    <button id="logout" class="quiet"><span>⎋</span>Log out</button>
+  </nav>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
