@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#191414">
 <title>Car player</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,31 +12,44 @@
 <!-- Setup / login -->
 <main id="login" class="screen hidden">
   <h1>Car player</h1>
-  <p class="sub">Big-button Spotify for the road</p>
+  <p class="sub">Big-button music controls for the road</p>
   <div id="setup">
-    <label for="cid">Spotify client ID</label>
+    <label for="cid">Client ID</label>
     <input id="cid" placeholder="Paste client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p class="hint">Redirect URI to register in your Spotify dashboard:<br><code id="redir"></code></p>
   </div>
-  <button id="loginBtn" class="big green">Log in with Spotify</button>
+  <button id="loginBtn" class="big">Log in with Spotify</button>
   <p id="loginErr" class="err"></p>
 </main>
 
 <!-- App -->
 <div id="app" class="hidden">
+  <header id="top">
+    <img class="logo" src="assets/spotify-logo-white.svg" alt="Spotify" width="117" height="32">
+    <a id="openSpotify" class="splink" href="https://open.spotify.com" target="_blank" rel="noopener">OPEN SPOTIFY</a>
+  </header>
+
   <section id="v-now" class="view">
     <div class="now">
-      <img id="art" alt="">
+      <img id="art" alt="Album artwork">
       <div class="panel">
-        <div class="meta">
-          <div id="title" class="title">Nothing playing</div>
-          <div id="artist" class="artist">Pick something from Playlists</div>
+        <div class="metarow">
+          <div id="meta" class="meta" title="Tap to show full text">
+            <div id="title" class="title">Nothing playing</div>
+            <div id="artist" class="artist">Pick something from Playlists</div>
+            <div id="sub" class="artist hidden"></div>
+          </div>
+          <button id="like" class="like hidden" aria-label="Add to Liked Songs" aria-pressed="false"><img id="likeImg" src="assets/like.svg" alt=""></button>
         </div>
-        <div class="bar"><div id="fill"></div></div>
+        <div class="bar" role="progressbar" aria-label="Track progress (information only)"><div id="fill"></div></div>
         <div class="controls">
           <button id="prev" class="ctl" aria-label="Previous">⏮</button>
           <button id="play" class="ctl main" aria-label="Play or pause">▶</button>
           <button id="next" class="ctl" aria-label="Next">⏭</button>
+        </div>
+        <div id="seekRow" class="controls small hidden">
+          <button id="back15" class="ctl sm" aria-label="Back 15 seconds">↺ 15 s</button>
+          <button id="fwd15" class="ctl sm" aria-label="Forward 15 seconds">15 s ↻</button>
         </div>
         <div class="controls small">
           <button id="volDown" class="ctl sm" aria-label="Volume down">🔉 −</button>
@@ -51,12 +64,12 @@
   <section id="v-liked" class="view hidden"><div id="likedList" class="list"></div></section>
   <section id="v-recent" class="view hidden"><div id="recentList" class="list"></div></section>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
 
   <nav class="tabs">
     <button data-tab="now" class="active"><span>🎵</span>Now playing</button>
     <button data-tab="playlists"><span>📚</span>Playlists</button>
-    <button data-tab="liked"><span>💚</span>Liked</button>
+    <button data-tab="liked"><span>＋</span>Liked</button>
     <button data-tab="recent"><span>🕘</span>Recent</button>
     <button id="logout" class="quiet"><span>⎋</span>Log out</button>
   </nav>
