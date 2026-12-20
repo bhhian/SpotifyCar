@@ -100,7 +100,7 @@ function loadSDK() {
       getOAuthToken: cb => getToken().then(cb),
       volume: 0.8,
     });
-    sdkPlayer.addListener('ready', ({ device_id }) => { sdkDevice = device_id; });
+    sdkPlayer.addListener('ready', ({ device_id }) => { sdkDevice = device_id; preloadLiked(); });
     sdkPlayer.addListener('player_state_changed', () => refreshState());
     sdkPlayer.addListener('account_error', () => toast(PREMIUM_MSG, 9000));
     sdkPlayer.connect();
@@ -385,6 +385,36 @@ async function loadNewReleases() {
   $('#v-playlists').scrollTop = 0;
 }
 
+// Liked Songs request body. Premium: newest saved first, in order. Free: shuffle-only collection context.
+async function likedBody() {
+  if (isFree()) {
+    if (!me) me = await api('/me');
+    return { body: { context_uri: `spotify:user:${me.id}:collection` }, shuffle: true };
+  }
+  const pages = await Promise.all([0, 50].map(o => api('/me/tracks?limit=50&offset=' + o)));
+  const uris = pages.flatMap(p => p?.items || []).map(i => i.track?.uri).filter(u => u?.startsWith('spotify:track:'));
+  if (!uris.length) throw new Error('No liked songs found');
+  return { body: { uris }, shuffle: false };
+}
+
+// On launch, load Liked Songs into the player without leaving it playing (muted play, then pause).
+// Skipped when something is already loaded, so it never interrupts playback from another device.
+async function preloadLiked() {
+  await refreshState();
+  if (state?.item || !sdkDevice) return;
+  try {
+    const { body, shuffle } = await likedBody();
+    await sdkPlayer.setVolume(0);
+    await api('/me/player/play?device_id=' + sdkDevice, { method: 'PUT', body: JSON.stringify(body) });
+    await api('/me/player/shuffle?state=' + shuffle + '&device_id=' + sdkDevice, { method: 'PUT' }).catch(() => {});
+    await new Promise(r => setTimeout(r, 600));
+    await api('/me/player/pause?device_id=' + sdkDevice, { method: 'PUT' });
+  } catch {} finally {
+    try { await sdkPlayer.setVolume(0.8); } catch {}
+    refreshState();
+  }
+}
+
 async function loadPlaylists() {
   const grid = $('#playlistGrid');
   const all = await allPlaylists();
@@ -396,17 +426,7 @@ async function loadPlaylists() {
   const lk = document.createElement('button');
   lk.className = 'tile';
   lk.innerHTML = `<img alt="" src="assets/liked.svg" style="background:transparent;padding:18%"><div>Liked Songs</div>`;
-  lk.onclick = safe(async () => {
-    if (isFree()) {
-      if (!me) me = await api('/me');
-      return startPlay({ context_uri: `spotify:user:${me.id}:collection` }, true);
-    }
-    // Spotify returns saved tracks newest first; play that exact list in order.
-    const pages = await Promise.all([0, 50].map(o => api('/me/tracks?limit=50&offset=' + o)));
-    const uris = pages.flatMap(p => p?.items || []).map(i => i.track?.uri).filter(u => u?.startsWith('spotify:track:'));
-    if (!uris.length) throw new Error('No liked songs found');
-    await startPlay({ uris });
-  });
+  lk.onclick = safe(async () => { const b = await likedBody(); await startPlay(b.body, b.shuffle); });
   grid.appendChild(lk);
   all.filter(p => ![specials.dj, specials.dw, specials.rr].includes(p)).slice(0, MAX_ITEMS - 5).forEach(p => {
     const b = document.createElement('button');

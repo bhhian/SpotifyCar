@@ -11,13 +11,13 @@
 @media (min-width:1000px){ :root{ --art-r:8px } }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html{height:100%;background-color:var(--bg);transition:background-color .6s}
+/* The gradient lives on the root (canvas) background, which iOS always paints edge to edge, including under the home indicator. */
+html{min-height:100%;height:100lvh;background-color:var(--bg);transition:background-color .6s;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.38) 100%);
+  background-repeat:no-repeat;background-size:100% 100%;background-attachment:fixed}
 body{margin:0;height:100%;color:var(--fg);overflow:hidden;background:transparent;
   font:500 17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
-/* full-viewport tint that always reaches the very top and bottom (incl. safe areas) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 40%,rgba(0,0,0,.38) 100%)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;background:none;padding:0;
   transition:transform .15s cubic-bezier(.3,1.4,.5,1),filter .15s,opacity .15s}
 button:active{transform:scale(.94);filter:brightness(1.2)}
