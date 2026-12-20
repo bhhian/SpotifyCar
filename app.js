@@ -130,6 +130,7 @@ async function startPlay(body, shuffle = false) {
   const wantShuffle = shuffle || isFree();
   await api(`/me/player/shuffle?state=${wantShuffle}&device_id=` + dev, { method: 'PUT' }).catch(() => {});
   await api('/me/player/play?device_id=' + dev, { method: 'PUT', body: JSON.stringify(body) });
+  if (!wantShuffle) setTimeout(() => api(`/me/player/shuffle?state=false&device_id=${dev}`, { method: 'PUT' }).catch(() => {}).then(refreshState), 900);
   setTab('now');
   setTimeout(refreshState, 700);
 }
@@ -304,14 +305,30 @@ function iconTile(label, icon, onClick) {
   return b;
 }
 
-async function playDiscovery() {
-  let p = specials.dw;
-  if (!p) {
-    const s = await api('/search?type=playlist&limit=10&q=' + encodeURIComponent('Discover Weekly'));
-    p = s?.playlists?.items?.filter(Boolean).find(x => x.owner?.id === 'spotify' && /^discover weekly$/i.test(x.name));
+// Discover Weekly and Release Radar are per-account, so they must come from the user's own library (never from search).
+async function allPlaylists() {
+  const out = [];
+  for (let o = 0; o < 500; o += 50) {
+    const r = await api(`/me/playlists?limit=50&offset=${o}`);
+    const items = (r?.items || []).filter(Boolean);
+    out.push(...items);
+    if (!r?.next || !items.length) break;
   }
-  if (!p) throw new Error('Discover Weekly not found — save it to your library in Spotify first');
+  return out;
+}
+const findOwn = (list, name) => list.find(p => p.owner?.id === 'spotify' && p.name.toLowerCase() === name);
+
+async function playDiscovery() {
+  const p = specials.dw || (specials.dw = findOwn(await allPlaylists(), 'discover weekly'));
+  if (!p) throw new Error('Your Discover Weekly isn’t in your library. In Spotify, search for it and tap + to add it.');
   await startPlay({ context_uri: p.uri }, isFree());
+}
+
+async function playNewReleases() {
+  const p = specials.rr || (specials.rr = findOwn(await allPlaylists(), 'release radar'));
+  if (p) return startPlay({ context_uri: p.uri }, isFree());     // your personal new releases
+  toast('Release Radar isn’t in your library, so these are general new releases', 4500);
+  return loadNewReleases();
 }
 
 async function loadNewReleases() {
@@ -338,23 +355,28 @@ async function loadNewReleases() {
 
 async function loadPlaylists() {
   const grid = $('#playlistGrid');
-  const r = await api('/me/playlists?limit=50');
-  const all = (r?.items || []).filter(Boolean);
-  const byName = n => all.find(p => p.owner?.id === 'spotify' && p.name.toLowerCase() === n);
-  specials = { dj: byName('dj'), dw: byName('discover weekly') };
+  const all = await allPlaylists();
+  specials = { dj: findOwn(all, 'dj'), dw: findOwn(all, 'discover weekly'), rr: findOwn(all, 'release radar') };
   grid.innerHTML = '';
   grid.appendChild(iconTile('DJ', 'dj', () => startPlay({ context_uri: specials.dj?.uri || DJ_URI }, isFree())));
   grid.appendChild(iconTile('Discovery', 'discover', playDiscovery));
-  grid.appendChild(iconTile('New releases', 'disc', loadNewReleases));
+  grid.appendChild(iconTile('New releases', 'disc', playNewReleases));
   const lk = document.createElement('button');
   lk.className = 'tile';
   lk.innerHTML = `<img alt="" src="assets/liked.svg" style="background:transparent;padding:18%"><div>Liked Songs</div>`;
   lk.onclick = safe(async () => {
-    if (!me) me = await api('/me');
-    await startPlay({ context_uri: `spotify:user:${me.id}:collection` });   // most recently liked first
+    if (isFree()) {
+      if (!me) me = await api('/me');
+      return startPlay({ context_uri: `spotify:user:${me.id}:collection` }, true);
+    }
+    // Spotify returns saved tracks newest first; play that exact list in order.
+    const pages = await Promise.all([0, 50].map(o => api('/me/tracks?limit=50&offset=' + o)));
+    const uris = pages.flatMap(p => p?.items || []).map(i => i.track?.uri).filter(u => u?.startsWith('spotify:track:'));
+    if (!uris.length) throw new Error('No liked songs found');
+    await startPlay({ uris });
   });
   grid.appendChild(lk);
-  all.filter(p => p !== specials.dj && p !== specials.dw).slice(0, MAX_ITEMS - 5).forEach(p => {
+  all.filter(p => ![specials.dj, specials.dw, specials.rr].includes(p)).slice(0, MAX_ITEMS - 5).forEach(p => {
     const b = document.createElement('button');
     b.className = 'tile';
     b.innerHTML = `<img loading="lazy" alt="" src="${esc(thumbOf(p))}"><div>${esc(p.name)}</div>`;
