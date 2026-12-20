@@ -87,7 +87,8 @@ const safe = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e
 
 /* ---------- player state ---------- */
 let sdkDevice = null, sdkPlayer = null, state = null, stateAt = 0, activated = false, me = null, tab = 'now';
-const isFree = () => !!me && me.product !== 'premium';
+// Spotify no longer sends the plan field to every app: unknown is treated as Premium, and real restrictions come from the player state.
+const isFree = () => ['free', 'open'].includes(me?.product);
 const disallowed = k => !!state?.actions?.disallows?.[k];   // Spotify Free restrictions
 const curPos = () => (state?.progress_ms || 0) + (state?.is_playing ? Date.now() - stateAt : 0);
 
@@ -318,17 +319,50 @@ async function allPlaylists() {
 }
 const findOwn = (list, name) => list.find(p => p.owner?.id === 'spotify' && p.name.toLowerCase() === name);
 
+// Spotify hides personal playlists (Discover Weekly, Release Radar) from this app, so the user pastes each link once.
+const linkKey = k => 'plink_' + k;
+function parsePlaylist(txt) {
+  const t = String(txt || '').trim();
+  const m = t.match(/playlist[\/:]([A-Za-z0-9]{22})/) || t.match(/^([A-Za-z0-9]{22})$/);
+  return m ? 'spotify:playlist:' + m[1] : null;
+}
+function askLink(label) {
+  const t = prompt(`Paste the link to your ${label}.\nIn Spotify: open it, tap ⋯, Share, Copy link.`);
+  if (t === null) return null;
+  const u = parsePlaylist(t);
+  if (!u) throw new Error('That doesn’t look like a Spotify playlist link');
+  return u;
+}
+async function playSaved(uri) {
+  try { await startPlay({ context_uri: uri }, isFree()); }
+  catch (e) { throw new Error(e.message + ' (wrong link? Tap ⋯ then Reset playlist links)'); }
+}
+
 async function playDiscovery() {
-  const p = specials.dw || (specials.dw = findOwn(await allPlaylists(), 'discover weekly'));
-  if (!p) throw new Error('Your Discover Weekly isn’t in your library. In Spotify, search for it and tap + to add it.');
-  await startPlay({ context_uri: p.uri }, isFree());
+  let uri = specials.dw?.uri || ls.get(linkKey('dw'));
+  if (!uri) { uri = askLink('Discover Weekly'); if (!uri) return; ls.set(linkKey('dw'), uri); }
+  await playSaved(uri);
 }
 
 async function playNewReleases() {
-  const p = specials.rr || (specials.rr = findOwn(await allPlaylists(), 'release radar'));
-  if (p) return startPlay({ context_uri: p.uri }, isFree());     // your personal new releases
-  toast('Release Radar isn’t in your library, so these are general new releases', 4500);
+  let uri = specials.rr?.uri || ls.get(linkKey('rr'));
+  if (!uri && !ls.get(linkKey('rr_skip'))) {
+    uri = askLink('Release Radar (Cancel to see general new releases instead)');
+    if (uri) ls.set(linkKey('rr'), uri); else ls.set(linkKey('rr_skip'), '1');
+  }
+  if (uri) return playSaved(uri);
   return loadNewReleases();
+}
+
+async function playDJ() {
+  const uri = specials.dj?.uri || ls.get(linkKey('dj')) || DJ_URI;
+  try { await startPlay({ context_uri: uri }, isFree()); }
+  catch (e) {
+    const u = askLink('DJ playlist');
+    if (!u) throw e;
+    ls.set(linkKey('dj'), u);
+    await playSaved(u);
+  }
 }
 
 async function loadNewReleases() {
@@ -358,7 +392,7 @@ async function loadPlaylists() {
   const all = await allPlaylists();
   specials = { dj: findOwn(all, 'dj'), dw: findOwn(all, 'discover weekly'), rr: findOwn(all, 'release radar') };
   grid.innerHTML = '';
-  grid.appendChild(iconTile('DJ', 'dj', () => startPlay({ context_uri: specials.dj?.uri || DJ_URI }, isFree())));
+  grid.appendChild(iconTile('DJ', 'dj', playDJ));
   grid.appendChild(iconTile('Discovery', 'discover', playDiscovery));
   grid.appendChild(iconTile('New releases', 'disc', playNewReleases));
   const lk = document.createElement('button');
@@ -427,7 +461,7 @@ function setTab(name) {
 }
 
 /* ---------- diagnostics ---------- */
-const BUILD = '20261220-0822';
+const BUILD = '20261220-0832';
 async function raw(path) {
   try {
     const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + await getToken() } });
@@ -517,6 +551,7 @@ async function boot() {
   if (!document.fullscreenEnabled) $('#mFull').classList.add('hidden');
   $('#mFull').onclick = () => { closeMenu(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
   $('#mReload').onclick = () => { location.href = REDIRECT + '?r=' + Date.now(); };   // bypass cached copies
+  $('#mLinks').onclick = () => { closeMenu(); ['dw', 'rr', 'rr_skip', 'dj'].forEach(k => ls.del(linkKey(k))); toast('Playlist links reset'); };
   $('#mDiag').onclick = async () => {
     closeMenu(); $('#diag').classList.remove('hidden'); $('#diagOut').textContent = 'Running checks…';
     try { $('#diagOut').textContent = await runDiagnostics(); } catch (e) { $('#diagOut').textContent = 'Diagnostics failed: ' + e.message; }
