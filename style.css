@@ -38,7 +38,12 @@ code{user-select:text;color:var(--fg);word-break:break-all}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button span{font-size:28px;line-height:1}
 .tabs button.active{background:var(--card2);color:#fff}
-.tabs .quiet{flex:.6;font-size:13px}
+#top{position:relative}
+.topright{display:flex;align-items:center;gap:10px}
+.morebtn{width:52px;height:52px;border-radius:50%;background:var(--card2);font-size:30px;line-height:1;padding:0;font-weight:800}
+.menu{position:absolute;right:16px;top:100%;z-index:10;min-width:240px;background:#282828;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.menu button{background:transparent;text-align:left;padding:18px 20px;min-height:64px;border-radius:8px;font-size:22px}
+.menu button:active{background:var(--card2)}
 
 /* now playing */
 #v-now{display:flex}
@@ -90,7 +95,7 @@ a.linkrow{display:flex;align-items:center;justify-content:center;min-height:72px
 }
 @media (max-height:520px){
   :root{--tabh:64px}
-  #top{padding:12px}.logo{height:24px;min-width:70px}.splink{padding:8px 16px;font-size:14px}
+  #top{padding:12px}.logo{height:24px;min-width:70px}.splink{padding:8px 16px;font-size:14px}.morebtn{width:44px;height:44px;font-size:26px}
   .tabs button span{font-size:22px}
   .ctl{min-height:64px}.controls.small .ctl{min-height:52px}
   .like{width:56px;height:56px}

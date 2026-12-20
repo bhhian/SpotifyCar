@@ -33,7 +33,15 @@
 <div id="app" class="hidden">
   <header id="top">
     <img class="logo" src="assets/spotify-logo-white.svg" alt="Spotify" width="117" height="32">
-    <a id="openSpotify" class="splink" href="https://open.spotify.com" target="_blank" rel="noopener">OPEN SPOTIFY</a>
+    <div class="topright">
+      <a id="openSpotify" class="splink" href="https://open.spotify.com" target="_blank" rel="noopener">OPEN SPOTIFY</a>
+      <button id="more" class="morebtn" aria-label="More" aria-haspopup="menu" aria-expanded="false">⋯</button>
+    </div>
+    <div id="menu" class="menu hidden" role="menu">
+      <button id="mFull" role="menuitem">Full screen</button>
+      <button id="mReload" role="menuitem">Reload</button>
+      <button id="logout" role="menuitem">Log out</button>
+    </div>
   </header>
 
   <section id="v-now" class="view">
@@ -78,7 +86,6 @@
     <button data-tab="playlists"><span>📚</span>Playlists</button>
     <button data-tab="liked"><span>＋</span>Liked</button>
     <button data-tab="recent"><span>🕘</span>Recent</button>
-    <button id="logout" class="quiet"><span>⎋</span>Log out</button>
   </nav>
 </div>
 

@@ -386,7 +386,18 @@ async function boot() {
     await setSaved(it, on); liked = on; setLikeIcon();
     toast(on ? 'Added to Liked Songs' : 'Removed from Liked Songs');
   });
-  $('#logout').onclick = () => confirm('Log out?') && logout();
+  const menu = $('#menu'), more = $('#more');
+  const closeMenu = () => { menu.classList.add('hidden'); more.setAttribute('aria-expanded', 'false'); };
+  more.onclick = e => {
+    e.stopPropagation();
+    const open = menu.classList.toggle('hidden') === false;
+    more.setAttribute('aria-expanded', String(open));
+  };
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
+  if (!document.fullscreenEnabled) $('#mFull').classList.add('hidden');
+  $('#mFull').onclick = () => { closeMenu(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
+  $('#mReload').onclick = () => location.reload();
+  $('#logout').onclick = () => { closeMenu(); if (confirm('Log out?')) logout(); };
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); refreshState(); } });
 
