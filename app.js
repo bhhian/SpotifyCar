@@ -126,7 +126,9 @@ const qa = () => q().replace('?', '&');
 async function startPlay(body, shuffle = false) {
   const dev = activeDevice();
   if (!dev) throw new Error('No device ready yet — wait a moment or open Spotify elsewhere');
-  if (shuffle || isFree()) await api('/me/player/shuffle?state=true&device_id=' + dev, { method: 'PUT' }).catch(() => {});
+  // Premium plays in order (Liked Songs: most recently liked first) unless shuffle is requested; Free is shuffle-only.
+  const wantShuffle = shuffle || isFree();
+  await api(`/me/player/shuffle?state=${wantShuffle}&device_id=` + dev, { method: 'PUT' }).catch(() => {});
   await api('/me/player/play?device_id=' + dev, { method: 'PUT', body: JSON.stringify(body) });
   setTab('now');
   setTimeout(refreshState, 700);
@@ -173,28 +175,40 @@ const act = {
 
 /* ---------- liking (stored by Spotify only; nothing saved here) ---------- */
 let likedId = null, liked = false;
+const trackIds = it => [...new Set([it.id, it.linked_from?.id].filter(Boolean))];   // relinked tracks keep the saved id in linked_from
+const trackUris = ids => encodeURIComponent(ids.map(i => 'spotify:track:' + i).join(','));
 async function isSaved(it) {
-  try { return (await api('/me/library/contains?uris=' + encodeURIComponent(it.uri)))[0]; }
-  catch { return (await api('/me/tracks/contains?ids=' + it.id))[0]; }
+  const ids = trackIds(it);
+  let res;
+  try { res = await api('/me/library/contains?uris=' + trackUris(ids)); }
+  catch { res = await api('/me/tracks/contains?ids=' + ids.join(',')); }
+  return Array.isArray(res) && res.some(Boolean);
 }
 async function setSaved(it, on) {
   const method = on ? 'PUT' : 'DELETE';
-  try { await api('/me/library?uris=' + encodeURIComponent(it.uri), { method }); }
-  catch { await api('/me/tracks?ids=' + it.id, { method }); }
+  const ids = on ? [it.linked_from?.id || it.id] : trackIds(it);
+  try { await api('/me/library?uris=' + trackUris(ids), { method }); }
+  catch { await api('/me/tracks?ids=' + ids.join(','), { method }); }
 }
 function setLikeIcon() {
   $('#likeImg').src = liked ? 'assets/liked.svg' : 'assets/like.svg';
   $('#like').setAttribute('aria-pressed', String(liked));
   $('#like').setAttribute('aria-label', liked ? 'Remove from Liked Songs' : 'Add to Liked Songs');
 }
+let likeKnown = false, likeBusy = null;
 async function syncLike(it) {
   const btn = $('#like');
-  if (!it || it.type !== 'track') { btn.classList.add('hidden'); likedId = null; return; }
+  if (!it || it.type !== 'track') { btn.classList.add('hidden'); likedId = null; likeKnown = false; return; }
   btn.classList.remove('hidden');
-  if (likedId === it.id) return;
-  likedId = it.id; liked = false; setLikeIcon();
-  try { liked = await isSaved(it); } catch {}
-  if (likedId === it.id) setLikeIcon();
+  const id = it.id;
+  if ((likedId === id && likeKnown) || likeBusy === id) return;
+  likedId = id; likeKnown = false; liked = false; setLikeIcon(); likeBusy = id;
+  try {
+    const v = await isSaved(it);
+    if (likedId === id) { liked = v; likeKnown = true; }   // on failure likeKnown stays false and the next refresh retries
+  } catch {}
+  if (likeBusy === id) likeBusy = null;
+  if (likedId === id) setLikeIcon();
 }
 
 /* ---------- artwork colour for playing view background ---------- */
@@ -279,19 +293,68 @@ function trackRow(t, onClick) {
   return b;
 }
 
-async function loadPlaylists() {
+const DJ_URI = 'spotify:playlist:37i9dQZF1EYkqdzj48dyYq';
+let specials = {};
+
+function iconTile(label, icon, onClick) {
+  const b = document.createElement('button');
+  b.className = 'tile';
+  b.innerHTML = `<div class="ticon"><svg class="ic"><use href="#i-${icon}"/></svg></div><div>${esc(label)}</div>`;
+  b.onclick = safe(onClick);
+  return b;
+}
+
+async function playDiscovery() {
+  let p = specials.dw;
+  if (!p) {
+    const s = await api('/search?type=playlist&limit=10&q=' + encodeURIComponent('Discover Weekly'));
+    p = s?.playlists?.items?.filter(Boolean).find(x => x.owner?.id === 'spotify' && /^discover weekly$/i.test(x.name));
+  }
+  if (!p) throw new Error('Discover Weekly not found — save it to your library in Spotify first');
+  await startPlay({ context_uri: p.uri }, isFree());
+}
+
+async function loadNewReleases() {
+  let items;
+  try { items = (await api('/browse/new-releases?limit=' + MAX_ITEMS)).albums.items; }
+  catch {   // browse endpoints are closed to newer Spotify apps; fall back to search for recent releases
+    items = (await api('/search?type=album&limit=10&q=' + encodeURIComponent('tag:new'))).albums.items;
+  }
+  items = (items || []).filter(Boolean);
+  if (!items.length) throw new Error('No new releases available');
   const grid = $('#playlistGrid');
   grid.innerHTML = '';
+  grid.appendChild(iconTile('Back to playlists', 'back', loadPlaylists));
+  items.slice(0, MAX_ITEMS - 1).forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'tile';
+    b.innerHTML = `<img loading="lazy" alt="" src="${esc(thumbOf(a))}"><div>${esc(a.name)}</div><div class="sub">${esc((a.artists || []).map(x => x.name).join(', '))}</div>`;
+    b.onclick = safe(() => startPlay({ context_uri: a.uri }, isFree()));
+    grid.appendChild(b);
+  });
+  grid.appendChild(spotifyLink());
+  $('#v-playlists').scrollTop = 0;
+}
+
+async function loadPlaylists() {
+  const grid = $('#playlistGrid');
+  const r = await api('/me/playlists?limit=50');
+  const all = (r?.items || []).filter(Boolean);
+  const byName = n => all.find(p => p.owner?.id === 'spotify' && p.name.toLowerCase() === n);
+  specials = { dj: byName('dj'), dw: byName('discover weekly') };
+  grid.innerHTML = '';
+  grid.appendChild(iconTile('DJ', 'dj', () => startPlay({ context_uri: specials.dj?.uri || DJ_URI }, isFree())));
+  grid.appendChild(iconTile('Discovery', 'discover', playDiscovery));
+  grid.appendChild(iconTile('New releases', 'disc', loadNewReleases));
   const lk = document.createElement('button');
   lk.className = 'tile';
   lk.innerHTML = `<img alt="" src="assets/liked.svg" style="background:transparent;padding:18%"><div>Liked Songs</div>`;
   lk.onclick = safe(async () => {
     if (!me) me = await api('/me');
-    await startPlay({ context_uri: `spotify:user:${me.id}:collection` }, true);
+    await startPlay({ context_uri: `spotify:user:${me.id}:collection` });   // most recently liked first
   });
   grid.appendChild(lk);
-  const r = await api(`/me/playlists?limit=${MAX_ITEMS - 1}`);
-  r.items.filter(Boolean).forEach(p => {
+  all.filter(p => p !== specials.dj && p !== specials.dw).slice(0, MAX_ITEMS - 5).forEach(p => {
     const b = document.createElement('button');
     b.className = 'tile';
     b.innerHTML = `<img loading="lazy" alt="" src="${esc(thumbOf(p))}"><div>${esc(p.name)}</div>`;
