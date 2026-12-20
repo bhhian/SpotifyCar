@@ -11,6 +11,7 @@ const MAX_ITEMS = 20;                         // Spotify guideline: never more t
 const OPEN_URL = 'https://open.spotify.com';
 const PREMIUM_MSG = 'Spotify Premium lets you play any track, podcast episode or audiobook, ad-free and with better audio quality. Go to spotify.com/premium to try it for free.';
 const $ = s => document.querySelector(s);
+const CLIENT_ID = (window.CLIENT_ID || '').trim();
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
@@ -22,7 +23,7 @@ const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'AB
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function startLogin() {
-  const cid = $('#cid').value.trim() || ls.get('cid');
+  const cid = CLIENT_ID || $('#cid').value.trim() || ls.get('cid');
   if (!cid) return ($('#loginErr').textContent = 'Enter your client ID first.');
   ls.set('cid', cid);
   const verifier = rand(96);
@@ -39,7 +40,7 @@ async function tokenRequest(body) {
   const r = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: ls.get('cid'), ...body }),
+    body: new URLSearchParams({ client_id: CLIENT_ID || ls.get('cid'), ...body }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error_description || j.error || 'Token error');
@@ -353,7 +354,8 @@ async function keepAwake() {
 async function boot() {
   $('#redir').textContent = REDIRECT;
   $('#cid').value = ls.get('cid') || '';
-  if (ls.get('cid')) $('#setup').classList.add('hidden');
+  if (CLIENT_ID || ls.get('cid')) $('#setup').classList.add('hidden');
+  navigator.storage?.persist?.().catch(() => {});   // ask the browser not to evict the saved login
   $('#loginBtn').onclick = startLogin;
 
   if (location.hostname === 'localhost') {

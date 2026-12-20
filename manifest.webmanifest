@@ -1,0 +1,10 @@
+{
+  "name": "Car player",
+  "short_name": "Car player",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#191414",
+  "theme_color": "#191414"
+}
