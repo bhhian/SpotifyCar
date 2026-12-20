@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Car player">
-<link rel="stylesheet" href="style.css?v=20261220-0832">
+<link rel="stylesheet" href="style.css?v=20261220-0838">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,9 +54,8 @@
 <!-- App -->
 <div id="app" class="hidden">
   <header id="top">
-    <img class="logo" src="assets/spotify-logo-white.svg" alt="Spotify" width="117" height="32">
+    <a id="openSpotify" class="spicon" href="https://open.spotify.com" target="_blank" rel="noopener" aria-label="Open Spotify"><img src="assets/spotify-icon-white.svg" alt="Spotify" width="40" height="40"></a>
     <div class="topright">
-      <a id="openSpotify" class="splink" href="https://open.spotify.com" target="_blank" rel="noopener">OPEN SPOTIFY</a>
       <button id="more" class="morebtn" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg></button>
     </div>
     <div id="menu" class="menu hidden" role="menu">
@@ -98,8 +97,6 @@
   </section>
 
   <section id="v-playlists" class="view hidden"><div id="playlistGrid" class="grid"></div></section>
-  <section id="v-liked" class="view hidden"><div id="likedList" class="list"></div></section>
-  <section id="v-recent" class="view hidden"><div id="recentList" class="list"></div></section>
 
   <div id="diag" class="diag hidden">
     <pre id="diagOut">Running checks…</pre>
@@ -108,15 +105,10 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <nav class="tabs">
-    <button data-tab="now" class="active"><svg class="ic"><use href="#i-music"/></svg>Now playing</button>
-    <button data-tab="playlists"><svg class="ic"><use href="#i-list"/></svg>Playlists</button>
-    <button data-tab="liked"><svg class="ic"><use href="#i-plus"/></svg>Liked</button>
-    <button data-tab="recent"><svg class="ic"><use href="#i-clock"/></svg>Recent</button>
-  </nav>
+  <button id="plBtn" class="fab" aria-label="Playlists"><svg class="ic"><use id="plUse" href="#i-list"/></svg></button>
 </div>
 
-<script src="config.js?v=20261220-0832"></script>
-<script src="app.js?v=20261220-0832"></script>
+<script src="config.js?v=20261220-0838"></script>
+<script src="app.js?v=20261220-0838"></script>
 </body>
 </html>

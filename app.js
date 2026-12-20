@@ -287,14 +287,6 @@ const spotifyLink = () => {
   return a;
 };
 
-function trackRow(t, onClick) {
-  const b = document.createElement('button');
-  b.className = 'row';
-  b.innerHTML = `<img loading="lazy" src="${esc(thumbOf(t))}" alt=""><div class="t"><b>${esc(t.name)}</b><i>${esc(t.artists.map(a => a.name).join(', '))}</i></div>`;
-  b.onclick = safe(onClick);
-  return b;
-}
-
 const DJ_URI = 'spotify:playlist:37i9dQZF1EYkqdzj48dyYq';
 let specials = {};
 
@@ -420,48 +412,18 @@ async function loadPlaylists() {
   grid.appendChild(spotifyLink());
 }
 
-function fillTracks(el, tracks) {
-  el.innerHTML = '';
-  if (!tracks.length) el.innerHTML = '<div class="empty">Nothing here yet</div>';
-  const uris = tracks.map(t => t.uri);
-  tracks.forEach((t, i) => el.appendChild(trackRow(t, () => startPlay({ uris, offset: { position: i } }))));
-  el.appendChild(spotifyLink());
-}
-
-async function loadLiked() {
-  const el = $('#likedList');
-  const r = await api('/me/tracks?limit=' + MAX_ITEMS);
-  if (isFree()) {   // Spotify Free: content summary + shuffle play only, no track picking
-    el.innerHTML = `<div class="empty">${r.total} liked songs</div>`;
-    const b = document.createElement('button');
-    b.className = 'row accent'; b.textContent = 'Shuffle play';
-    b.onclick = safe(async () => startPlay({ context_uri: `spotify:user:${me.id}:collection` }, true));
-    el.appendChild(b); el.appendChild(spotifyLink());
-    return;
-  }
-  fillTracks(el, r.items.map(i => i.track).filter(Boolean));
-}
-
-async function loadRecent() {
-  const el = $('#recentList');
-  if (isFree()) { el.innerHTML = `<div class="empty">${esc(PREMIUM_MSG)}</div>`; el.appendChild(spotifyLink()); return; }
-  const r = await api('/me/player/recently-played?limit=50');
-  const seen = new Set();
-  fillTracks(el, r.items.map(i => i.track).filter(t => t && !seen.has(t.uri) && seen.add(t.uri)).slice(0, MAX_ITEMS));
-}
-
-/* ---------- tabs ---------- */
-const loaders = { playlists: loadPlaylists, liked: loadLiked, recent: loadRecent };
+/* ---------- views: Now playing <-> Playlists (single corner button) ---------- */
 function setTab(name) {
   tab = name;
-  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'v-' + name));
+  $('#plUse').setAttribute('href', name === 'now' ? '#i-list' : '#i-music');
+  $('#plBtn').setAttribute('aria-label', name === 'now' ? 'Playlists' : 'Now playing');
   applyBg(); updateLink();
-  if (loaders[name]) safe(loaders[name])();
+  if (name === 'playlists') safe(loadPlaylists)();
 }
 
 /* ---------- diagnostics ---------- */
-const BUILD = '20261220-0832';
+const BUILD = '20261220-0838';
 async function raw(path) {
   try {
     const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + await getToken() } });
@@ -559,7 +521,7 @@ async function boot() {
   $('#diagClose').onclick = () => $('#diag').classList.add('hidden');
   $('#diagCopy').onclick = () => navigator.clipboard?.writeText($('#diagOut').textContent).then(() => toast('Copied'), () => toast('Select the text to copy'));
   $('#logout').onclick = () => { closeMenu(); if (confirm('Log out?')) logout(); };
-  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $('#plBtn').onclick = () => setTab(tab === 'now' ? 'playlists' : 'now');
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); refreshState(); } });
 
   keepAwake(); loadSDK(); refreshState();
