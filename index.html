@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Car player">
-<link rel="stylesheet" href="style.css?v=20261220-0838">
+<link rel="stylesheet" href="style.css?v=20261220-0848">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -69,7 +69,7 @@
 
   <section id="v-now" class="view">
     <div class="now">
-      <img id="art" alt="Album artwork">
+      <div class="artwrap"><img id="art" alt="Album artwork"></div>
       <div class="panel">
         <div class="metarow">
           <div id="meta" class="meta" title="Tap to show full text">
@@ -79,18 +79,21 @@
           </div>
           <button id="like" class="like hidden" aria-label="Add to Liked Songs" aria-pressed="false"><img id="likeImg" src="assets/like.svg" alt=""></button>
         </div>
-        <div class="bar" role="progressbar" aria-label="Track progress (information only)"><div id="fill"></div></div>
-        <div class="controls">
-          <button id="prev" class="ctl" aria-label="Previous"><svg class="ic"><use href="#i-prev"/></svg></button>
-          <button id="play" class="ctl main" aria-label="Play or pause"><svg class="ic"><use id="playUse" href="#i-play"/></svg></button>
-          <button id="next" class="ctl" aria-label="Next"><svg class="ic"><use href="#i-next"/></svg></button>
+        <div>
+          <div class="bar" role="progressbar" aria-label="Track progress (information only)"><div id="fill"></div></div>
+          <div class="times"><span id="tCur">0:00</span><span id="tLeft">-0:00</span></div>
         </div>
-        <div id="seekRow" class="controls small hidden">
-          <button id="back15" class="ctl sm" aria-label="Back 15 seconds"><svg class="ic"><use href="#i-back15"/></svg></button>
-          <button id="fwd15" class="ctl sm" aria-label="Forward 15 seconds"><svg class="ic"><use href="#i-fwd15"/></svg></button>
+        <div class="transport">
+          <button id="prev" class="tbtn" aria-label="Previous"><svg class="ic"><use href="#i-prev"/></svg></button>
+          <button id="play" class="tbtn play" aria-label="Play or pause"><svg class="ic"><use id="playUse" href="#i-play"/></svg></button>
+          <button id="next" class="tbtn" aria-label="Next"><svg class="ic"><use href="#i-next"/></svg></button>
         </div>
-        <div class="controls small">
-          <button id="shuffle" class="ctl sm" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg><span>Shuffle</span></button>
+        <div id="seekRow" class="seek hidden">
+          <button id="back15" class="pill" aria-label="Back 15 seconds"><svg class="ic"><use href="#i-back15"/></svg></button>
+          <button id="fwd15" class="pill" aria-label="Forward 15 seconds"><svg class="ic"><use href="#i-fwd15"/></svg></button>
+        </div>
+        <div class="dock">
+          <button id="shuffle" class="pill" aria-label="Shuffle"><svg class="ic"><use href="#i-shuffle"/></svg><span>Shuffle</span></button>
         </div>
       </div>
     </div>
@@ -100,7 +103,7 @@
 
   <div id="diag" class="diag hidden">
     <pre id="diagOut">Running checks…</pre>
-    <div class="controls small"><button id="diagCopy" class="ctl sm">Copy</button><button id="diagClose" class="ctl sm">Close</button></div>
+    <div class="seek"><button id="diagCopy" class="pill">Copy</button><button id="diagClose" class="pill">Close</button></div>
   </div>
 
   <div id="toast" class="toast" role="status"></div>
@@ -108,7 +111,7 @@
   <button id="plBtn" class="fab" aria-label="Playlists"><svg class="ic"><use id="plUse" href="#i-list"/></svg></button>
 </div>
 
-<script src="config.js?v=20261220-0838"></script>
-<script src="app.js?v=20261220-0838"></script>
+<script src="config.js?v=20261220-0848"></script>
+<script src="app.js?v=20261220-0848"></script>
 </body>
 </html>

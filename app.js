@@ -274,9 +274,12 @@ function renderNow() {
   syncLike(it); updateLink(); tickProgress();
 }
 
+const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function tickProgress() {
-  if (!state?.item) { $('#fill').style.width = '0'; return; }
-  $('#fill').style.width = Math.min(100, curPos() / state.item.duration_ms * 100) + '%';
+  if (!state?.item) { $('#fill').style.width = '0'; $('#tCur').textContent = '0:00'; $('#tLeft').textContent = '-0:00'; return; }
+  const pos = Math.min(curPos(), state.item.duration_ms), dur = state.item.duration_ms;
+  $('#fill').style.width = (pos / dur * 100) + '%';
+  $('#tCur').textContent = fmt(pos); $('#tLeft').textContent = '-' + fmt(dur - pos);
 }
 
 /* ---------- library views ---------- */
@@ -423,7 +426,7 @@ function setTab(name) {
 }
 
 /* ---------- diagnostics ---------- */
-const BUILD = '20261220-0838';
+const BUILD = '20261220-0848';
 async function raw(path) {
   try {
     const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + await getToken() } });
