@@ -121,7 +121,9 @@ async function refreshState() {
   renderNow();
 }
 
-const activeDevice = () => state?.device?.id || sdkDevice;
+// A previous launch's "Car player" can linger as Spotify's last-active device with a dead id; always use this launch's SDK device instead.
+const staleSelf = () => !!(sdkDevice && state?.device && state.device.name === 'Car player' && state.device.id !== sdkDevice);
+const activeDevice = () => staleSelf() ? sdkDevice : (state?.device?.id || sdkDevice);
 const q = () => { const d = activeDevice(); return d ? '?device_id=' + d : ''; };
 const qa = () => q().replace('?', '&');
 
@@ -142,7 +144,7 @@ const restricted = key => { if (disallowed(key)) { toast(PREMIUM_MSG, 9000); ret
 
 const act = {
   toggle: safe(async () => {
-    if (!state?.device) {
+    if (!state?.device || staleSelf()) {
       if (!sdkDevice) throw new Error('Pick a playlist to start');
       await api('/me/player', { method: 'PUT', body: JSON.stringify({ device_ids: [sdkDevice], play: true }) });
     } else if (state.is_playing) {
