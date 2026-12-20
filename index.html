@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Car player">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261220-0822">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -61,6 +61,7 @@
     </div>
     <div id="menu" class="menu hidden" role="menu">
       <button id="mFull" role="menuitem">Full screen</button>
+      <button id="mDiag" role="menuitem">Diagnostics</button>
       <button id="mReload" role="menuitem">Reload</button>
       <button id="logout" role="menuitem">Log out</button>
     </div>
@@ -99,6 +100,11 @@
   <section id="v-liked" class="view hidden"><div id="likedList" class="list"></div></section>
   <section id="v-recent" class="view hidden"><div id="recentList" class="list"></div></section>
 
+  <div id="diag" class="diag hidden">
+    <pre id="diagOut">Running checks…</pre>
+    <div class="controls small"><button id="diagCopy" class="ctl sm">Copy</button><button id="diagClose" class="ctl sm">Close</button></div>
+  </div>
+
   <div id="toast" class="toast" role="status"></div>
 
   <nav class="tabs">
@@ -109,7 +115,7 @@
   </nav>
 </div>
 
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=20261220-0822"></script>
+<script src="app.js?v=20261220-0822"></script>
 </body>
 </html>

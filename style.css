@@ -138,3 +138,8 @@ a.linkrow{display:flex;align-items:center;justify-content:center;min-height:72px
     background:var(--bg);font-size:26px;text-align:center;padding:24px}
   #rotate .ic{font-size:64px}
 }
+
+/* diagnostics overlay */
+.diag{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:12px;background:var(--bg);
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.diag pre{flex:1;margin:0;overflow:auto;font:12px/1.45 ui-monospace,Menlo,monospace;font-weight:500;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}

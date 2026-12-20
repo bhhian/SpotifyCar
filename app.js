@@ -426,6 +426,46 @@ function setTab(name) {
   if (loaders[name]) safe(loaders[name])();
 }
 
+/* ---------- diagnostics ---------- */
+const BUILD = '20261220-0822';
+async function raw(path) {
+  try {
+    const r = await fetch('https://api.spotify.com/v1' + path, { headers: { Authorization: 'Bearer ' + await getToken() } });
+    return { status: r.status, body: await r.text() };
+  } catch (e) { return { status: 'ERR', body: String(e.message) }; }
+}
+async function runDiagnostics() {
+  const L = [], add = (k, v) => L.push(k + ': ' + v), json = t => { try { return JSON.parse(t); } catch { return null; } };
+  add('build', BUILD); add('url', location.href);
+  add('account', `${me?.product ?? 'unknown'} / ${me?.country ?? '?'}`);
+  const st = await raw('/me/player?additional_types=episode'), s = json(st.body);
+  add('/me/player', st.status);
+  add('device', s?.device ? `${s.device.name} (${s.device.type})` : 'none active');
+  add('this browser device', sdkDevice || 'not ready');
+  add('shuffle', s?.shuffle_state); add('restrictions', JSON.stringify(s?.actions?.disallows || {}));
+  add('playing', s?.item ? s.item.name + (s.item.linked_from ? ` [relinked from ${s.item.linked_from.id}]` : '') : 'nothing');
+  const t = await raw('/me/tracks?limit=5');
+  add('/me/tracks (newest first?)', t.status);
+  (json(t.body)?.items || []).forEach((i, n) => add(`  ${n + 1}`, `${i.track?.name} | added ${i.added_at}`));
+  if (!json(t.body)?.items) add('  body', t.body.slice(0, 160));
+  if (s?.item?.type === 'track') {
+    const ids = trackIds(s.item);
+    const c1 = await raw('/me/library/contains?uris=' + trackUris(ids));
+    const c2 = await raw('/me/tracks/contains?ids=' + ids.join(','));
+    add('like check: library/contains', `${c1.status} ${c1.body.slice(0, 60)}`);
+    add('like check: tracks/contains', `${c2.status} ${c2.body.slice(0, 60)}`);
+  }
+  try {
+    const pl = await allPlaylists();
+    add('playlists in library', pl.length);
+    add('Spotify-owned in library', pl.filter(p => p.owner?.id === 'spotify').map(p => p.name).join(', ') || 'none');
+    add('first playlists (name by owner)', pl.slice(0, 6).map(p => `${p.name} by ${p.owner?.id}`).join(' ; '));
+  } catch (e) { add('playlists', 'ERROR ' + e.message); }
+  const nr = await raw('/browse/new-releases?limit=1'); add('/browse/new-releases', `${nr.status} ${nr.body.slice(0, 70)}`);
+  const se = await raw('/search?type=album&limit=1&q=' + encodeURIComponent('tag:new')); add('search tag:new', `${se.status} ${se.body.slice(0, 70)}`);
+  return L.join('\n');
+}
+
 /* ---------- boot ---------- */
 async function keepAwake() {
   try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch {}
@@ -476,7 +516,13 @@ async function boot() {
   document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
   if (!document.fullscreenEnabled) $('#mFull').classList.add('hidden');
   $('#mFull').onclick = () => { closeMenu(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
-  $('#mReload').onclick = () => location.reload();
+  $('#mReload').onclick = () => { location.href = REDIRECT + '?r=' + Date.now(); };   // bypass cached copies
+  $('#mDiag').onclick = async () => {
+    closeMenu(); $('#diag').classList.remove('hidden'); $('#diagOut').textContent = 'Running checks…';
+    try { $('#diagOut').textContent = await runDiagnostics(); } catch (e) { $('#diagOut').textContent = 'Diagnostics failed: ' + e.message; }
+  };
+  $('#diagClose').onclick = () => $('#diag').classList.add('hidden');
+  $('#diagCopy').onclick = () => navigator.clipboard?.writeText($('#diagOut').textContent).then(() => toast('Copied'), () => toast('Select the text to copy'));
   $('#logout').onclick = () => { closeMenu(); if (confirm('Log out?')) logout(); };
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); refreshState(); } });
