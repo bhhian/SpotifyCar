@@ -69,9 +69,11 @@ async function api(path, opts = {}) {
   });
   if (r.status === 401) { logout(); throw new Error('Session expired'); }
   if (r.status === 204 || r.status === 202) return null;
+  // Player endpoints may answer with an empty or non-JSON body; never let parsing break a successful call.
   const text = await r.text();
-  const j = text ? JSON.parse(text) : null;
-  if (!r.ok) throw new Error(j?.error?.message || 'Spotify error ' + r.status);
+  let j = null;
+  try { j = text ? JSON.parse(text) : null; } catch { j = null; }
+  if (!r.ok) throw new Error(j?.error?.message || (text && text.length < 120 ? text : 'Spotify error ' + r.status));
   return j;
 }
 
@@ -161,13 +163,6 @@ const act = {
     await api(`/me/player/shuffle?state=${on}` + qa(), { method: 'PUT' });
     if (state) state.shuffle_state = on; renderNow();
   }),
-  vol: d => safe(async () => {
-    if (state?.device && state.device.supports_volume === false) return toast('This device doesn’t support volume control here');
-    const v = Math.max(0, Math.min(100, (state?.device?.volume_percent ?? 50) + d));
-    await api(`/me/player/volume?volume_percent=${v}` + qa(), { method: 'PUT' });
-    if (state?.device) state.device.volume_percent = v;
-    toast('Volume ' + v + '%');
-  }),
   seek: ms => safe(async () => {   // podcasts and audiobooks: ±15 seconds
     if (!state?.item || restricted('seeking')) return;
     const pos = Math.max(0, Math.min(state.item.duration_ms - 500, curPos() + ms));
@@ -252,7 +247,7 @@ function renderNow() {
     npColor = DEFAULT_BG; applyBg();
     artColor(url).then(c => { if (lastArt === url) { npColor = c; applyBg(); } });
   }
-  $('#play').textContent = state?.is_playing ? '⏸' : '▶';
+  $('#playUse').setAttribute('href', state?.is_playing ? '#i-pause' : '#i-play');
   $('#shuffle').classList.toggle('on', !!state?.shuffle_state);
   $('#seekRow').classList.toggle('hidden', !isEp);
   setDis($('#prev'), disallowed('skipping_prev'));
@@ -377,7 +372,7 @@ async function boot() {
   try { me = await api('/me'); } catch {}
   $('#app').classList.remove('hidden');
   $('#play').onclick = act.toggle; $('#next').onclick = act.next; $('#prev').onclick = act.prev;
-  $('#shuffle').onclick = act.shuffle; $('#volUp').onclick = act.vol(10); $('#volDown').onclick = act.vol(-10);
+  $('#shuffle').onclick = act.shuffle;
   $('#back15').onclick = act.seek(-15000); $('#fwd15').onclick = act.seek(15000);
   $('#meta').onclick = () => $('#meta').classList.toggle('open');
   $('#like').onclick = safe(async () => {
